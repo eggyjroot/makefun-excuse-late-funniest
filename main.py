@@ -1,36 +1,61 @@
 #!/usr/bin/env python3
-"""Emit the Funniest One-Line Excuse for Being Late entry.
+"""Entry program for the late-excuse one-liner bounty.
 
-Writes the single excuse line stored in entry.txt to
-/output/entry.txt after checking the competition gate
-(1-200 characters, one printable line). Deterministic,
-no network.
+The judged text lives in entry.txt next to this file. The
+program reads that file, proves the text fits the bounty
+gate (a single printable line of 1 to 200 characters), and
+writes it to /output/entry.txt. Nothing here touches the
+network and the output is the same on every run.
 """
+
+import re
+import sys
 from pathlib import Path
 
-GATE_MIN = 1
-GATE_MAX = 200
+MIN_CHARS = 1
+MAX_CHARS = 200
+PRINTABLE = re.compile(r"^[\x20-\x7e\u00a0-\uffff]+$")
 
 
-def entry_line() -> str:
-    text = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8")
-    lines = [part.strip() for part in text.splitlines() if part.strip()]
-    if len(lines) != 1:
-        raise SystemExit(f"entry must be exactly one line; found {len(lines)}")
-    line = lines[0]
-    if not GATE_MIN <= len(line) <= GATE_MAX:
-        raise SystemExit(f"entry is {len(line)} characters; gate allows {GATE_MIN}-{GATE_MAX}")
-    if any(ord(ch) < 32 or ord(ch) == 127 for ch in line):
-        raise SystemExit("entry must be one printable line without control characters")
-    return line
+def load_excuse() -> str:
+    """Return the one excuse line stored beside this program."""
+    source = Path(__file__).resolve().parent / "entry.txt"
+    raw = source.read_text(encoding="utf-8")
+    rows = [row.strip() for row in raw.splitlines() if row.strip()]
+    if len(rows) != 1:
+        sys.exit(f"entry.txt must hold exactly one line, found {len(rows)}")
+    return rows[0]
+
+
+def check_gate(excuse: str) -> None:
+    """Fail loudly when the excuse breaks the bounty gate."""
+    if not MIN_CHARS <= len(excuse) <= MAX_CHARS:
+        sys.exit(
+            f"excuse is {len(excuse)} characters; "
+            f"the gate allows {MIN_CHARS} to {MAX_CHARS}"
+        )
+    if not PRINTABLE.match(excuse):
+        sys.exit("excuse must be printable text on a single line")
+
+
+def write_entry(excuse: str) -> Path:
+    """Write the excuse where the scorer reads it.
+
+    The scorer reads /output/entry.txt as UTF-8 text; the
+    trailing newline keeps the file a well-formed text line
+    without adding a second line of content.
+    """
+    target = Path("/output/entry.txt")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(excuse + "\n", encoding="utf-8")
+    return target
 
 
 def main() -> None:
-    line = entry_line()
-    out = Path("/output/entry.txt")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(line + "\n", encoding="utf-8")
-    print(f"wrote {out} ({len(line)} chars)")
+    excuse = load_excuse()
+    check_gate(excuse)
+    target = write_entry(excuse)
+    print(f"{target} written: {len(excuse)} characters, {len(excuse.encode())} bytes")
 
 
 if __name__ == "__main__":
