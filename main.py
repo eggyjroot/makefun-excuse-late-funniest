@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Entry program for the late-excuse one-liner bounty.
 
-The judged text lives in entry.txt next to this file. The
-program reads that file, proves the text fits the bounty
+The judged text lives in entry.txt next to this file: a hand
+glued to a mug at 7:57 turns every wave into a toast, and the
+speaker arrives late still toasting, newly elected toastmaster.
+The program reads that file, proves the text fits the bounty
 gate (a single printable line of 1 to 200 characters), and
 writes it to /output/entry.txt. Nothing here touches the
 network and the output is the same on every run.
